@@ -1,0 +1,3 @@
+Lista de comandos de consola
+
+-showNavWin : Muestra la ventana del navegador

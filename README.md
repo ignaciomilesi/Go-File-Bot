@@ -1,0 +1,1 @@
+Herramienta automatizada escrita en Go que utiliza Playwright‑Go para iniciar sesión en un sitio web y realizar tareas específicas de gestión de archivos. El programa permite descargar ciertos archivos predefinidos y mover otros dentro del sistema local, todo de manera automática y sin intervención manual. Con una interfaz gráfica simple y fácil de usar
