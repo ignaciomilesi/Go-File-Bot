@@ -14,7 +14,7 @@ func NuevoShowConfig() *showConfig {
 
 func (s *showConfig) Build() {
 
-	usuario, password, carpetaDeDescarga, linkDeComienzo := controller.ObtenerCamposConfig()
+	usuario, password, carpetaDeDescarga := controller.ObtenerCamposConfig()
 
 	g.Align(g.AlignRight).To(
 		g.Button("Cerrar").OnClick(func() {
@@ -25,7 +25,6 @@ func (s *showConfig) Build() {
 	labelConInput("Usuario", 140, usuario).Build()
 	labelConInput("Password", 140, password).Build()
 	labelConInput("Carpeta de descarga", 140, carpetaDeDescarga).Build()
-	labelConInput("Link de comienzo", 140, linkDeComienzo).Build()
 
 	g.Dummy(5, 5).Build()
 
@@ -49,9 +48,9 @@ func labelConInput(txtLabel string, tamTotal int, input *string) *g.RowWidget {
 
 func actualizarConfig() {
 
-	usuario, password, carpetaDeDescarga, linkDeComienzo := controller.ObtenerCamposConfig()
+	usuario, password, carpetaDeDescarga := controller.ObtenerCamposConfig()
 
-	if *usuario == "" || *password == "" || *linkDeComienzo == "" || *carpetaDeDescarga == "" {
+	if *usuario == "" || *password == "" || *carpetaDeDescarga == "" {
 		g.Msgbox("Info", "Campos en blanco, por favor completar todos los campos")
 		return
 	}

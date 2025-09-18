@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strings"
 	"sync"
 
 	"go-file-bot/pkg/bot"
@@ -55,7 +56,7 @@ func ProcesarExpediente(InputExpediente string, seleccionArchivosDT bool) {
 	wgBotIniciado.Wait()
 
 	fmt.Println("Iniciando sesión")
-	if err := bot.IniciarSesion(config.LinkDeComienzo, config.Usuario, config.Password); err != nil {
+	if err := bot.IniciarSesion(config.Usuario, config.Password); err != nil {
 		fmt.Printf("Error al iniciar sesión%v", err)
 		return
 	}
@@ -114,10 +115,11 @@ func ProcesarExpediente(InputExpediente string, seleccionArchivosDT bool) {
 			if seleccionArchivosDT {
 				pathCarpeta := filepath.Join(config.CarpetaDeDescarga, expediente)
 
-				fmt.Printf("Buscando numero de solped")
+				fmt.Printf("\nBuscando numero de solped")
 				numeroSolped := buscarNumeroSolped(pathCarpeta, 3)
+				fmt.Println(" -->", numeroSolped)
 
-				fmt.Printf("Moviendo archivos para DT")
+				fmt.Println("Moviendo archivos para DT")
 				go func() {
 
 					nuevoNombreArchivo := "SP" + numeroSolped + ".xlsm"
@@ -142,7 +144,7 @@ func ProcesarExpediente(InputExpediente string, seleccionArchivosDT bool) {
 	}
 	wg.Wait()
 
-	fmt.Printf("El procesamiento de los expedientes ha sido finalizado.")
+	fmt.Println("\nEl procesamiento de los expedientes ha sido finalizado.")
 }
 
 // Devuelve una lista con los input ingresados
@@ -150,7 +152,7 @@ func parsearIngreso(input string) []string {
 
 	// lo paso por una expresión regular para quedarme con lo que me interesa
 	re, _ := regexp.Compile(`EX-\d{4}-\d{8}`)
-	list_input := re.FindAllString(input, -1)
+	list_input := re.FindAllString(strings.ToUpper(input), -1)
 
 	return list_input
 }
@@ -241,8 +243,8 @@ func buscarNumeroSolped(pathCarpeta string, numeroDeWorker int) string {
 
 ////// ----------------------- Ventana Config ----------------------- //////
 
-func ObtenerCamposConfig() (usuario, password, carpetaDeDescarga, linkDeComienzo *string) {
-	return &config.Usuario, &config.Password, &config.CarpetaDeDescarga, &config.LinkDeComienzo
+func ObtenerCamposConfig() (usuario, password, carpetaDeDescarga *string) {
+	return &config.Usuario, &config.Password, &config.CarpetaDeDescarga
 }
 
 // si no hay config, abro la ventana de configuración y le cargo una config vacía
@@ -255,7 +257,7 @@ func CargarConfig() {
 		return
 	}
 
-	fmt.Println("Cargando Config")
+	fmt.Print("Cargando Config. ")
 
 	nuevaConfig, err := configBot.ObtenerConfig()
 	if err != nil {
@@ -265,7 +267,7 @@ func CargarConfig() {
 		config = nuevaConfig
 	}
 
-	fmt.Println("Config Cargada")
+	fmt.Println("--> Config Cargada")
 }
 
 func MostrarConfigGUI() {

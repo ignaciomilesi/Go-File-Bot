@@ -21,17 +21,25 @@ func ObtenerSolped(pathPDF string) (string, error) {
 		return "", fmt.Errorf("error al procesar %s. %v", pathPDF, err)
 	}
 
-	numeroSolped := ""
-	for i, oracion := range oraciones {
+	var numeroSolped string
+	var encontradoPuntoDeInicio bool
 
-		if oracion.S == "Sol.Ped. N°:" {
+	for _, oracion := range oraciones {
 
-			//para asegurarme que tomo un numero de 8 dígitos
+		if !encontradoPuntoDeInicio {
+			re := regexp.MustCompile(`Sol.Ped. N°:`)
+			encontradoPuntoDeInicio = re.MatchString(oracion.S)
+
+		}
+		if encontradoPuntoDeInicio {
+
 			re := regexp.MustCompile(`\b\d{8}\b`)
-			match := re.FindString(oraciones[i+1].S)
+			match := re.FindString(oracion.S)
 
-			numeroSolped = match
-			break
+			if match != "" {
+				numeroSolped = match
+				break
+			}
 		}
 	}
 

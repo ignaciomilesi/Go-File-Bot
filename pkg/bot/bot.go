@@ -58,9 +58,9 @@ func IniciarNavegador(visualizarNavegador bool) error {
 }
 
 // Genera una nueva pestaña e inicia sección
-func IniciarSesion(linkDeComienzo, usuario, password string) error {
+func IniciarSesion(usuario, password string) error {
 
-	pestañaPaginaInicio, err := irAPagina(linkDeComienzo)
+	pestañaPaginaInicio, err := irAPagina(cf.Link0)
 	if err != nil {
 		return fmt.Errorf(". Error al ir a la pagina de inicio, %v", err)
 	}
@@ -216,11 +216,12 @@ func irAPagina(link string) (playwright.Page, error) {
 func encontrarIdBase(pestaña playwright.Page) (string, error) {
 	// La base del id son los primeros 4 caracteres del id del primer div
 
-	div := pestaña.Locator("xpath=/html/body/div[1]")
+	div := pestaña.Locator("xpath=/html/body/div").First()
 
 	// espero por 10 segundos
 	e := div.WaitFor(playwright.LocatorWaitForOptions{
-		Timeout: playwright.Float(10000),
+		State:   playwright.WaitForSelectorStateAttached, // espera que este en el DOM
+		Timeout: playwright.Float(10000),                 // espera 10segundos
 	})
 	if e != nil {
 		return "", fmt.Errorf("no se encontró el div, %v", e)

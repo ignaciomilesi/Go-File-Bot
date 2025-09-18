@@ -11,7 +11,6 @@ type Configuracion struct {
 	Usuario           string
 	Password          string
 	CarpetaDeDescarga string
-	LinkDeComienzo    string
 }
 
 func ObtenerConfig() (Configuracion, error) {
