@@ -1,0 +1,10 @@
+{
+    "sufijoIdUsuario"                 : "l",
+	"sufijoIdPassword"                : "r",
+	"sufijoIdBotonIngreso"            : "t",
+	"sufijoIdExpediente"              : "i",
+	"sufijoIdBotonBusquedaExpediente" : "s0",
+	"sufijoIdDesplegable"             : "hb-btn",
+	"sufijoIdVisualizar"              : "jb" ,    
+	"sufijoIdBotonDescarga"           : "7c"
+}

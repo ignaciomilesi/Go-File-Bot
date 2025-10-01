@@ -1,67 +1,76 @@
 package controller
 
-// comunicación entre el bot y el botGUI
-
 import (
 	"context"
-	"errors"
 	"fmt"
+	"go-file-bot/pkg/bot"
+	cf "go-file-bot/pkg/confidencial"
+	"go-file-bot/pkg/configBot"
+	"go-file-bot/pkg/gestorArchivos"
 	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
 	"sync"
-
-	"go-file-bot/pkg/bot"
-	cf "go-file-bot/pkg/confidencial"
-	"go-file-bot/pkg/configBot"
-	"go-file-bot/pkg/gestorArchivos"
-
-	g "github.com/AllenDang/giu"
 )
 
-var (
-	config                  configBot.Configuracion
-	wgBotIniciado           sync.WaitGroup
-	MostrarVentanaConfig    = false
-	VentanaPrincipal        = &g.MasterWindow{}
-	MostrarVentanaNavegador = false
-)
+type ControllerBase struct {
+	MostrarVentanaNavegador bool
+	Config                  configBot.Configuracion
+}
 
-func IniciarBot() {
+func (b ControllerBase) IniciarBot() {
 
-	wgBotIniciado.Add(1) // para asegurar que el bot haya iniciado
-	defer wgBotIniciado.Done()
+	if err := bot.IniciarNavegador(b.MostrarVentanaNavegador); err != nil {
+		fmt.Printf("No se ha podido iniciar el bot. Error al iniciar el navegador%v", err)
+		return
+	}
 
-	msgError := "No se ha podido iniciar el bot"
-
-	fmt.Println("Iniciando Navegador")
-
-	if err := bot.IniciarNavegador(MostrarVentanaNavegador); err != nil {
-		fmt.Printf("%s. Error al iniciar el navegador%v", msgError, err)
+	if err := bot.CargarSufijos(); err != nil {
+		fmt.Printf("No se ha podido iniciar el bot. Error al cargar los sufijos%v", err)
 		return
 	}
 
 	fmt.Println("Bot Iniciado")
+}
+
+// si no hay config, abro la ventana de configuración y le cargo una config vacía
+func (b *ControllerBase) CargarConfig() {
+
+	if !configBot.ConfigExiste() {
+
+		fmt.Printf("Generando Config Nueva... ")
+
+		b.Config = configBot.Configuracion{}
+
+		configBot.GuardarConfig(b.Config)
+
+		fmt.Println("Se genero un nuevo archivo config.json")
+	}
+
+	nuevaConfig, err := configBot.ObtenerConfig()
+	if err != nil {
+		fmt.Printf("Error al cargar Config%v \n", err)
+		return
+	}
+
+	b.Config = nuevaConfig
+	fmt.Println("Config Cargada")
 
 }
 
-func ProcesarExpediente(InputExpediente string, seleccionArchivosDT bool) {
+func (b ControllerBase) ProcesarExpediente(listaExpediente []string, seleccionArchivosDT bool) {
 
-	if InputExpediente == "" {
-		fmt.Println("No se ha indicado Expediente para buscar")
+	if len(listaExpediente) == 0 {
+		fmt.Println("No se ha indicado Expediente valido")
 		return
 	}
 
-	wgBotIniciado.Wait()
-
 	fmt.Println("Iniciando sesión")
-	if err := bot.IniciarSesion(config.Usuario, config.Password); err != nil {
+	if err := bot.IniciarSesion(b.Config.Usuario, b.Config.Password); err != nil {
 		fmt.Printf("Error al iniciar sesión%v", err)
 		return
 	}
-
-	listaExpediente := parsearIngreso(InputExpediente)
 
 	// creamos el contador
 	var wg sync.WaitGroup
@@ -81,7 +90,7 @@ func ProcesarExpediente(InputExpediente string, seleccionArchivosDT bool) {
 
 		fmt.Println("Descargando expediente:", expediente)
 
-		if err := bot.DescargarExpediente(pestañaBusqueda, expediente, config.CarpetaDeDescarga); err != nil {
+		if err := bot.DescargarExpediente(pestañaBusqueda, expediente, b.Config.CarpetaDeDescarga); err != nil {
 			fmt.Printf("Error al realizar la descargar%v", err)
 			return
 
@@ -96,7 +105,7 @@ func ProcesarExpediente(InputExpediente string, seleccionArchivosDT bool) {
 
 		wg.Go(func() {
 
-			pathExpedienteComprimido := filepath.Join(config.CarpetaDeDescarga, expediente) + ".zip"
+			pathExpedienteComprimido := filepath.Join(b.Config.CarpetaDeDescarga, expediente) + ".zip"
 
 			if err := gestorArchivos.DescomprimirZipEnCarpeta(pathExpedienteComprimido); err != nil {
 				fmt.Printf("Error el descomprimir %s%v", expediente, err)
@@ -113,7 +122,7 @@ func ProcesarExpediente(InputExpediente string, seleccionArchivosDT bool) {
 			}()
 
 			if seleccionArchivosDT {
-				pathCarpeta := filepath.Join(config.CarpetaDeDescarga, expediente)
+				pathCarpeta := filepath.Join(b.Config.CarpetaDeDescarga, expediente)
 
 				fmt.Printf("\nBuscando numero de solped")
 				numeroSolped := buscarNumeroSolped(pathCarpeta, 3)
@@ -131,7 +140,7 @@ func ProcesarExpediente(InputExpediente string, seleccionArchivosDT bool) {
 
 				//solo tomo los 8 dígitos del expediente
 				go func() {
-					nuevoNombreArchivo := "SolPed " + numeroSolped + " EX" + expediente[len(expediente)-8:] + ".docx"
+					nuevoNombreArchivo := "SolPed " + numeroSolped + " EX " + expediente[8:] + ".docx"
 					err := gestorArchivos.CopiarArchivo("archivosParaDT\\SolPed EX.docx", pathCarpeta, nuevoNombreArchivo)
 					if err != nil {
 						fmt.Printf("Error al mover word para DT del %s, %v", expediente, err)
@@ -144,14 +153,14 @@ func ProcesarExpediente(InputExpediente string, seleccionArchivosDT bool) {
 	}
 	wg.Wait()
 
-	fmt.Println("\nEl procesamiento de los expedientes ha sido finalizado.")
+	fmt.Println("\n\nEl procesamiento de los expedientes ha sido finalizado.")
 }
 
 // Devuelve una lista con los input ingresados
-func parsearIngreso(input string) []string {
+func ParsearIngreso(input string) []string {
 
 	// lo paso por una expresión regular para quedarme con lo que me interesa
-	re, _ := regexp.Compile(`EX-\d{4}-\d{8}`)
+	re, _ := regexp.Compile(`EX-\d{4}-\d{8,9}`)
 	list_input := re.FindAllString(strings.ToUpper(input), -1)
 
 	return list_input
@@ -239,62 +248,4 @@ func buscarNumeroSolped(pathCarpeta string, numeroDeWorker int) string {
 
 	return <-canalResultado
 
-}
-
-////// ----------------------- Ventana Config ----------------------- //////
-
-func ObtenerCamposConfig() (usuario, password, carpetaDeDescarga *string) {
-	return &config.Usuario, &config.Password, &config.CarpetaDeDescarga
-}
-
-// si no hay config, abro la ventana de configuración y le cargo una config vacía
-func CargarConfig() {
-
-	if !configBot.ConfigExiste() {
-
-		MostrarVentanaConfig = true
-		fmt.Println("Generando Config Nueva")
-		return
-	}
-
-	fmt.Print("Cargando Config. ")
-
-	nuevaConfig, err := configBot.ObtenerConfig()
-	if err != nil {
-		fmt.Printf("Error al cargar Config%v", err)
-		return
-	} else {
-		config = nuevaConfig
-	}
-
-	fmt.Println("--> Config Cargada")
-}
-
-func MostrarConfigGUI() {
-
-	nuevaConfig, err := configBot.ObtenerConfig()
-
-	if err != nil {
-		fmt.Println("No se pudo obtener la configuración")
-		return
-	} else {
-		config = nuevaConfig
-	}
-
-	MostrarVentanaConfig = true
-
-}
-
-func ActualizarConfig() error {
-
-	if err := configBot.GuardarConfig(config); err != nil {
-
-		fmt.Printf("No se pudo actualizar el config, %v", err)
-
-		return errors.New("Error")
-	}
-
-	fmt.Println("Se Actualizo el config")
-
-	return nil
 }

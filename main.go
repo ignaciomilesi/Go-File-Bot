@@ -2,44 +2,35 @@ package main
 
 import (
 	"flag"
-
-	g "github.com/AllenDang/giu"
-
-	"go-file-bot/pkg/GUI/guiBot"
-	"go-file-bot/pkg/GUI/guiConfig"
-	"go-file-bot/pkg/bot"
-
-	"go-file-bot/pkg/controller"
+	"fmt"
+	"go-file-bot/pkg/ui/cli"
+	"go-file-bot/pkg/ui/gui"
 )
+
+type buscardor interface {
+	Setear()
+	Ejecutar()
+}
 
 func main() {
 
+	fmt.Println("Iniciando")
+
 	// Definir el flag para manejar argumentos de línea de comandos
-	showNavWin := flag.Bool("showNavWin", false, "Muestra la ventana del navegador")
+	usarGUI := flag.Bool("gui", false, "Usa la interfaz gráfica")
 	flag.Parse()
 
-	controller.MostrarVentanaNavegador = *showNavWin
+	var bot buscardor
 
-	go controller.CargarConfig()
-	go controller.IniciarBot()
+	if !*usarGUI {
+		bot = &cli.ControllerCLI{}
 
-	controller.VentanaPrincipal = g.NewMasterWindow("Buscar expediente", 400, 120, g.MasterWindowFlagsTransparent)
-	controller.VentanaPrincipal.SetPos(100, 100)
-
-	// Seteo el apagar el bot, al cerrar la ventana
-	controller.VentanaPrincipal.SetCloseCallback(func() bool {
-		bot.Apagar()
-		return true
-	})
-
-	controller.VentanaPrincipal.Run(manejarVentanas)
-}
-
-func manejarVentanas() {
-
-	guiBot.Esquema()
-
-	if controller.MostrarVentanaConfig {
-		guiConfig.Esquema()
+	} else {
+		bot = &gui.ControlerGUI{}
 	}
+
+	bot.Setear()
+
+	bot.Ejecutar()
+
 }

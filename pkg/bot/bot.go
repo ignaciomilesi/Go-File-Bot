@@ -10,17 +10,6 @@ import (
 	"github.com/playwright-community/playwright-go"
 )
 
-const (
-	sufijoIdUsuario                 = "l"
-	sufijoIdPassword                = "r"
-	sufijoIdBotonIngreso            = "t"
-	sufijoIdExpediente              = "i"
-	sufijoIdBotonBusquedaExpediente = "s0"
-	sufijoIdDesplegable             = "hb-btn" // 18-btn
-	sufijoIdVisualizar              = "jb"     // 38
-	sufijoIdBotonDescarga           = "7c"
-)
-
 var (
 	pw      *playwright.Playwright
 	browser playwright.Browser
@@ -72,19 +61,19 @@ func IniciarSesion(usuario, password string) error {
 	}
 
 	// Completamos el campo usuario
-	divUsuario := pestañaPaginaInicio.Locator("#" + baseID + sufijoIdUsuario)
+	divUsuario := pestañaPaginaInicio.Locator("#" + baseID + sf.SufijoIdUsuario)
 	if err := rellenarCampo(divUsuario, usuario); err != nil {
 		return fmt.Errorf(". Error al completar el campo usuario, %v", err)
 	}
 
 	// Completamos el campo password
-	divPassword := pestañaPaginaInicio.Locator("#" + baseID + sufijoIdPassword)
+	divPassword := pestañaPaginaInicio.Locator("#" + baseID + sf.SufijoIdPassword)
 	if err := rellenarCampo(divPassword, password); err != nil {
 		return fmt.Errorf(". Error al completar el campo password, %v", err)
 	}
 
 	// Le damos a ingresar
-	divBotonIngreso := pestañaPaginaInicio.Locator("#" + baseID + sufijoIdBotonIngreso)
+	divBotonIngreso := pestañaPaginaInicio.Locator("#" + baseID + sf.SufijoIdBotonIngreso)
 	if err := clickearCampo(divBotonIngreso); err != nil {
 		return fmt.Errorf(". Error al ingresar, %v", err)
 	}
@@ -114,13 +103,13 @@ func BuscarExpediente(expediente string) (pestaña playwright.Page, err error) {
 	}
 
 	// Completamos el campo de búsqueda
-	divBusqueda := pestaña.Locator("#" + baseID + sufijoIdExpediente)
+	divBusqueda := pestaña.Locator("#" + baseID + sf.SufijoIdExpediente)
 	if err := rellenarCampo(divBusqueda, expediente); err != nil {
 		return nil, fmt.Errorf(". Error al completar el campo de búsqueda, %v", err)
 	}
 
 	// le damos a buscar
-	divBotonBusqueda := pestaña.Locator("#" + baseID + sufijoIdBotonBusquedaExpediente)
+	divBotonBusqueda := pestaña.Locator("#" + baseID + sf.SufijoIdBotonBusquedaExpediente)
 	if err := clickearCampo(divBotonBusqueda); err != nil {
 		return nil, fmt.Errorf(". Error al buscar, %v", err)
 	}
@@ -146,19 +135,19 @@ func DescargarExpediente(pestaña playwright.Page, expediente, pathCarpetaDeDesc
 	}
 
 	// Click al desplegable
-	divDesplegable := pestaña.Locator("#" + baseID + sufijoIdDesplegable)
+	divDesplegable := pestaña.Locator("#" + baseID + sf.SufijoIdDesplegable)
 	if e := clickearCampo(divDesplegable); e != nil {
 		return fmt.Errorf(". Error clickear el desplegable, %v", err)
 	}
 
 	// seleccionamos visualizar
-	divVisualizar := pestaña.Locator("#" + baseID + sufijoIdVisualizar)
+	divVisualizar := pestaña.Locator("#" + baseID + sf.SufijoIdVisualizar)
 	if e := clickearCampo(divVisualizar); e != nil {
 		return fmt.Errorf(". Error al seleccionar visualizar, %v", err)
 	}
 
 	// Localizamos el botón de descarga
-	divBotonDescarga := pestaña.Locator("#" + baseID + sufijoIdBotonDescarga)
+	divBotonDescarga := pestaña.Locator("#" + baseID + sf.SufijoIdBotonDescarga)
 
 	// Capturamos la descarga.
 	download, err := pestaña.ExpectDownload(func() error {
@@ -167,8 +156,6 @@ func DescargarExpediente(pestaña playwright.Page, expediente, pathCarpetaDeDesc
 	if err != nil {
 		return fmt.Errorf(". Error al iniciar la descarga, %v", err)
 	}
-
-	//fmt.Println("Descargando:", download.SuggestedFilename())
 
 	// Guardamos el archivo
 	rutaFinal := filepath.Join(pathCarpetaDeDescarga, expediente) + ".zip"

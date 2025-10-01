@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"reflect"
 )
 
 type Configuracion struct {
@@ -27,6 +28,16 @@ func ObtenerConfig() (Configuracion, error) {
 	err = json.Unmarshal(archivo, &config)
 	if err != nil {
 		return config, fmt.Errorf(". Error al parsear el json, %v", err)
+	}
+
+	val := reflect.ValueOf(config)
+	typ := reflect.TypeOf(config)
+
+	for i := 0; i < val.NumField(); i++ {
+		fieldValue := val.Field(i)
+		if fieldValue.String() == "" {
+			fmt.Println("El campo", typ.Field(i).Name, "se encuentra vacío. Por favor ingrese a la configuración")
+		}
 	}
 
 	return config, nil
